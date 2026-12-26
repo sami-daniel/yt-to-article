@@ -1,0 +1,44 @@
+[project]
+name = "yt-to-article"
+version = "0.1.0"
+description = "Turn a YouTube video into a structured PDF article with local models"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "markdown-it-py>=4.4,<5",
+    "mlx-audio==0.6.13",
+    "numpy>=2",
+    "ollama>=0.6.5",
+    "pillow>=13",
+    "pydantic-ai-slim[openai]>=2.84,<3",
+    "pyobjc-framework-cocoa>=13",
+    "pyobjc-framework-vision>=13",
+    "regex>=2026.12.23",
+    "rich>=14",
+    "typst==0.15.2",
+    "yt-dlp[default,curl-cffi]>=2026.12.12",
+]
+
+[project.scripts]
+yt-to-article = "yt_to_article.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.14"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/yt_to_article"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+# The formatter breaks long lines. What is left are strings that read better whole.
+ignore = ["E501"]
