@@ -1,0 +1,80 @@
+{
+  "en": {
+    "abstract": "Summary",
+    "contents": "Contents",
+    "glossary": "Glossary",
+    "term": "Term",
+    "definition": "Meaning",
+    "watch": "Watch the video",
+    "added": "Definition added by the model, not given in the video.",
+    "script": "Spellings in other alphabets come from the model. Check them before quoting.",
+    "section": "section",
+    "reading": "A reading by the model",
+    "reading_note": "This is not in the video. The model derived it from the moments given."
+  },
+  "pt": {
+    "abstract": "Resumo",
+    "contents": "Sumário",
+    "glossary": "Glossário",
+    "term": "Termo",
+    "definition": "Significado",
+    "watch": "Assistir ao vídeo",
+    "added": "Definição acrescentada pelo modelo, não dada no vídeo.",
+    "script": "As grafias em outros alfabetos vêm do modelo. Confira antes de citar.",
+    "section": "seção",
+    "reading": "Nota interpretativa",
+    "reading_note": "Dedução a partir dos trechos indicados, não uma fala do autor."
+  },
+  "es": {
+    "abstract": "Resumen",
+    "contents": "Índice",
+    "glossary": "Glosario",
+    "term": "Término",
+    "definition": "Significado",
+    "watch": "Ver el vídeo",
+    "added": "Definición añadida por el modelo, no dada en el vídeo.",
+    "script": "Las grafías en otros alfabetos vienen del modelo. Compruébelas antes de citar.",
+    "section": "sección",
+    "reading": "Lectura del modelo",
+    "reading_note": "Esto no está en el vídeo. El modelo lo dedujo de los momentos indicados."
+  },
+  "fr": {
+    "abstract": "Résumé",
+    "contents": "Sommaire",
+    "glossary": "Glossaire",
+    "term": "Terme",
+    "definition": "Signification",
+    "watch": "Voir la vidéo",
+    "added": "Définition ajoutée par le modèle, absente de la vidéo.",
+    "script": "Les graphies dans d'autres alphabets viennent du modèle. Vérifiez-les avant de citer.",
+    "section": "section",
+    "reading": "Lecture du modèle",
+    "reading_note": "Ceci n'est pas dans la vidéo. Le modèle l'a déduit des moments indiqués."
+  },
+  "de": {
+    "abstract": "Zusammenfassung",
+    "contents": "Inhalt",
+    "glossary": "Glossar",
+    "term": "Begriff",
+    "definition": "Bedeutung",
+    "watch": "Video ansehen",
+    "added": "Vom Modell ergänzte Definition, nicht aus dem Video.",
+    "script": "Schreibweisen in anderen Schriften stammen vom Modell. Vor dem Zitieren prüfen.",
+    "section": "Abschnitt",
+    "reading": "Deutung des Modells",
+    "reading_note": "Das kommt im Video nicht vor. Das Modell hat es aus den genannten Stellen abgeleitet."
+  },
+  "it": {
+    "abstract": "Sommario",
+    "contents": "Indice",
+    "glossary": "Glossario",
+    "term": "Termine",
+    "definition": "Significato",
+    "watch": "Guarda il video",
+    "added": "Definizione aggiunta dal modello, non data nel video.",
+    "script": "Le grafie in altri alfabeti vengono dal modello. Verificarle prima di citarle.",
+    "section": "sezione",
+    "reading": "Lettura del modello",
+    "reading_note": "Questo non è nel video. Il modello lo ha dedotto dai momenti indicati."
+  }
+}
