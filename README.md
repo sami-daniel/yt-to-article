@@ -41,6 +41,17 @@ Finished steps are saved in `~/Library/Caches/yt-to-article`. Run the same comma
 interruption and it continues from there. If YouTube refuses to serve the video, the article is
 written from the sound alone. The same command, run later, writes it again with what the video shows.
 
+## Build an executable
+
+```sh
+./build.sh
+./dist/yt-to-article "https://www.youtube.com/watch?v=..." -l pt
+```
+
+[PEX](https://docs.pex-tool.org) packs Python and all packages into one file of about 230 MB, which
+unpacks itself into `~/Library/Caches` on its first run. `ffmpeg`, Node.js, Ollama and the models
+still have to be installed.
+
 ## How it works
 
 1. `youtube.py` reads the video page and downloads the audio.
