@@ -1,118 +1,95 @@
 # yt-to-article
 
-A command-line tool that turns a YouTube video into a PDF article that explains everything the video
-says, without being a transcript. Speech recognition
-and writing run on this Mac. The network is used only to download the video and, once, the models.
+Turns a YouTube video into a PDF article that explains what the video says. Everything runs on your
+Mac, with no account and no API key.
+
+## Install
+
+You need a Mac with Apple Silicon, about 18 GB of free memory and 20 GB of free disk space.
+
+1. Install the tools with [Homebrew](https://brew.sh):
+
+   ```sh
+   brew install uv ffmpeg node
+   ```
+
+2. Install [Ollama](https://ollama.com/download) and open it. It runs the model that writes the
+   article.
+
+3. Download this project:
+
+   ```sh
+   git clone https://github.com/sami-daniel/yt-to-article
+   cd yt-to-article
+   ```
+
+You do not have to download any model yourself. The first run fetches the two it needs: one that
+writes (16 GB) and one that recognizes speech (2 GB).
+
+## Use
 
 ```sh
-uv run yt-to-article "https://www.youtube.com/watch?v=..." --lang pt
+uv run yt-to-article "https://www.youtube.com/watch?v=..." --lang en
 ```
 
-The PDF has a summary, a table of contents, numbered links to the moments of the video,
-the pictures and quotations that the video shows, and a glossary of the technical terms with the
-spelling in the original alphabet.
+The PDF appears in the current folder. It has:
 
-## Requirements
+- a summary and a table of contents
+- the article, with the pictures and quotations that the video shows
+- numbered links that open the video at the moment a passage comes from
+- a glossary of the technical terms
 
-- A Mac with Apple Silicon. The default model needs about 18 GB of free memory.
-- [uv](https://docs.astral.sh/uv/), `ffmpeg` and Node.js 22 or newer (yt-dlp needs it for YouTube).
-- [Ollama](https://ollama.com) running, with the default model:
-
-  ```sh
-  ollama pull gemma4:26b-nvfp4
-  ```
-
-The speech model (`cohere-transcribe-2.0`, 2 GB) downloads itself on the first run.
+Expect roughly two hours for a one-hour video. The terminal shows the progress. If you stop it, run
+the same command again and it continues from the last finished step.
 
 ## Options
 
 | Option | Effect |
 |---|---|
-| `-l`, `--lang` | Language of the article: `pt` (default), `en`, `es`, `fr`, `de`, `it` |
-| `-o`, `--output` | PDF to write (ends in `.pdf`), or a folder. Default: the current folder, named after the article |
-| `-m`, `--model` | Any installed Ollama model. Without vision, it only uses the sound |
-| `--spoken` | Language spoken in the video, when YouTube reports it wrong |
-| `--no-images` | Use only the sound, which also skips the video download |
-| `--passes` | How often to go over each section. Default: 5 |
-| `--interpret` | Add a box to each section with the model's own reading, marked as not from the video |
-| `--fresh` | Ignore the saved steps of an earlier run |
+| `-l`, `--lang` | Language of the article: `pt` (default), `en`, `es`, `fr`, `de` or `it` |
+| `-o`, `--output` | Where to write the PDF: a file name that ends in `.pdf`, or a folder |
+| `--passes` | How many times to go over each section (default: 5). Fewer is faster, more is better written |
+| `--interpret` | Add a note to each section with the model's own interpretation, kept apart from the article |
+| `--no-images` | Use only the sound of the video |
+| `--spoken` | Language spoken in the video, such as `en`, when it is detected wrong |
+| `-m`, `--model` | Another Ollama model, which you download yourself with `ollama pull` |
+| `--fresh` | Start again from zero |
 
-Finished steps are saved in `~/Library/Caches/yt-to-article`. Run the same command again after an
-interruption and it continues from there. If YouTube refuses to serve the video, the article is
-written from the sound alone. The same command, run later, writes it again with what the video shows.
+## Single executable
 
-## Build an executable
+To run the tool without `uv` and from any folder, build it as one file:
 
 ```sh
 ./build.sh
-./dist/yt-to-article "https://www.youtube.com/watch?v=..." -l pt
+./dist/yt-to-article "https://www.youtube.com/watch?v=..." --lang en
 ```
 
-[PEX](https://docs.pex-tool.org) packs Python and all packages into one file of about 230 MB, which
-unpacks itself into `~/Library/Caches` on its first run. `ffmpeg`, Node.js, Ollama and the models
-still have to be installed.
+It still needs `ffmpeg`, Node.js and Ollama.
 
 ## How it works
 
-1. `youtube.py` reads the video page and downloads the audio.
-2. `transcribe.py` transcribes it, with a time for every word. YouTube captions are not used.
-3. `screen.py` samples the video every 2.5 seconds and keeps one frame for each different picture.
-4. `agents.py` declares the agents with [Pydantic AI](https://pydantic.dev/docs/ai/). Each one has its
-   instructions and a typed output, which Ollama enforces and Pydantic AI validates. `article.py` runs
-   them in order:
-   - the screen reader looks at each frame and copies the text on it, which joins the transcript at
-     that minute, so the other agents can use it
-   - the terminologist collects the terms of each part, the speller works out what each one really is
-     and proposes corrections, the identifier looks again at the rare ones from what the talk says
-     about them, and the proofreader has to confirm each correction
-   - the lexicographer writes the glossary, and the philologist the original spelling of foreign words
-   - the picture editor captions the pictures, translates their texts, picks the quotations to print
-     and drops jokes
-   - the divider splits the talk into sections (the chapters of the video are used when it has them),
-     the untangler works out what the long spoken sentences claim, the note taker writes down
-     everything that is said in each section, and the note auditor adds what the
-     notes missed. The terminal lists what was left out and why
-   - the writing passes go over each section, see below
-   - the copy editor corrects the words that the macOS spelling checker does not know, the
-     grammarian corrects slips such as a wrong agreement, and the paragrapher breaks long paragraphs
-5. `render.py` and `article.typ` build the PDF with Typst. The Markdown from the model is laid out by
-   [cmarker](https://typst.app/universe/package/cmarker), a Typst package bundled in `cmarker/`.
-
-### The writing passes
-
-`passes.py` writes each section in several passes with one job each:
-
-1. draft: every note, in plain sentences
-2. order: the thinker works out the argument and the best order, and the organizer follows it
-3. connections: the connector looks for causes, contrasts and returns to earlier sections, and the
-   connection checker rejects the ones that the notes do not support. What the speaker did not say
-   himself is worded with care
-4. clarity: the teacher writes the section anew from the plan and the notes
-5. critic: a first reader says where they got lost, and the reviser repairs it. More passes repeat
-   this one until there are no complaints
-
-After every pass the text is compared with the notes in both directions: nothing may be missing, and
-no sentence may say more than the talk. A version that loses points is thrown away. All versions are
-kept in the `versions` folder of the cache, and the terminal shows what each pass changed.
+1. It transcribes the sound and corrects names and technical terms that were misheard.
+2. It looks at what the video shows, such as pictures, slides and quotations.
+3. It takes notes of everything that is said.
+4. It writes each section from those notes in several passes: a draft, a better order, the
+   connections between ideas, clearer wording, and a critical reading.
+5. It compares every version with the notes, to catch what was lost and what was made up.
 
 ## Limits
 
-- The video must be spoken in one of 14 languages: Arabic, Chinese, Dutch, English, French, German,
-  Greek, Italian, Japanese, Korean, Polish, Portuguese, Spanish or Vietnamese.
-- The fact checker is the same model as the writer, so some mistakes get past it. The time links are
-  there to check a passage against the video.
-- Handwriting, inscriptions and ancient scripts are shown as pictures and never transcribed, because
-  the model makes up the text. Typed Greek, Hebrew, Arabic, Sanskrit, Chinese and similar text is
-  copied only when two readings agree.
-- A picture that stays on the screen for less than 3 seconds can be missed.
-- Greek and Hebrew spellings come from the model, which is asked twice and must agree with itself. An accent
-  can still be wrong.
-- An asterisk in the glossary marks a definition that comes from the model and not from the video.
+- The video must be spoken in Arabic, Chinese, Dutch, English, French, German, Greek, Italian,
+  Japanese, Korean, Polish, Portuguese, Spanish or Vietnamese.
+- The model checks its own work, so some mistakes remain. Follow the numbered links before you quote
+  a passage.
+- The title, the summary and the speaker's name can be wrong when the description of the video is
+  about something else.
+- Words in Greek, Hebrew and other alphabets can have a wrong accent or letter.
+- Handwriting and ancient inscriptions appear as pictures and are not transcribed.
 
 ## Development
 
 ```sh
 uv run pytest
-uv run ruff format
 uv run ruff check
+uv run ruff format
 ```
