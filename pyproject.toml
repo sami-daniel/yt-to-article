@@ -5,6 +5,7 @@ description = "Turn a YouTube video into a structured PDF article with local mod
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "httpx>=0.28",
     "markdown-it-py>=4.4,<5",
     "mlx-audio==0.6.13",
     "numpy>=2",

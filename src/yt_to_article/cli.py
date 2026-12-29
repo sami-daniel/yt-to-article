@@ -24,7 +24,13 @@ os.environ["PYDANTIC_AI_NO_BANNER"] = "1"
 os.environ["PYDANTIC_AI_NO_VERSION_CHECK"] = "1"
 
 from . import article, passes  # noqa: E402
-from .llm import DEFAULT_MODEL, LocalModel, NoUsableReply  # noqa: E402
+from .llm import (  # noqa: E402
+    DEFAULT_MODEL,
+    DEFAULT_MODEL_SIZE,
+    LocalModel,
+    NoUsableReply,
+    download_default_model,
+)
 
 CACHE = Path.home() / "Library/Caches/yt-to-article"
 LANGUAGES = {
@@ -227,11 +233,32 @@ def check_output(path):
         raise AppError(f"cannot write in {folder}")
 
 
+def model_step(progress):
+    """Download the default model the first time, with a line of its own above the steps."""
+    task = None
+
+    def show(arrived):
+        nonlocal task
+        if task is None:
+            task = progress.add_task("Downloading the model", total=DEFAULT_MODEL_SIZE, note="")
+
+        note = f"{arrived / 1e9:.1f} of {DEFAULT_MODEL_SIZE / 1e9:.1f} GB, only the first time"
+        progress.update(task, completed=arrived, note=note)
+
+    download_default_model(show)
+    if task is not None:
+        progress.update(task, completed=DEFAULT_MODEL_SIZE, note="")
+        progress.stop_task(task)
+
+
 def build(args, progress):
     from .transcribe import LANGUAGES as SPOKEN
     from .youtube import probe, video_id
 
     check_output(args.output)
+    if args.model == DEFAULT_MODEL:
+        model_step(progress)
+
     llm = LocalModel(args.model)
 
     with_images = args.images and llm.vision

@@ -1,6 +1,10 @@
+import os
 import re
+import shutil
 import subprocess
+from pathlib import Path
 
+import httpx
 import ollama
 from pydantic_ai import BinaryContent
 from pydantic_ai.exceptions import AgentRunError, UnexpectedModelBehavior
@@ -10,11 +14,57 @@ from pydantic_ai.providers.ollama import OllamaProvider
 from .errors import AppError
 
 DEFAULT_MODEL = "gemma4:26b-nvfp4"
+DEFAULT_MODEL_SIZE = 16_146_867_064
 URL = "http://127.0.0.1:11434"
 
 
 class NoUsableReply(AppError):
     """The model answered, but never with something usable. Optional work can go on without it."""
+
+
+def _not_running():
+    return AppError(
+        "Ollama is not running. Open the app, or install it from https://ollama.com/download"
+    )
+
+
+def _kept_from_before(folder, installed):
+    """The bytes of an interrupted download, which Ollama continues."""
+    # Ollama reserves the full size of a file at once, so only the blocks tell what has arrived.
+    used = sum(f.stat().st_blocks * 512 for f in folder.glob("blobs/*") if f.is_file())
+    return max(0, used - sum(installed))
+
+
+def download_default_model(on_progress):
+    """Download the default model if it is missing. `on_progress` gets the bytes that arrived."""
+    server = ollama.Client(URL)
+    try:
+        installed = {m.model: m.size for m in server.list().models}
+    except ConnectionError as exc:
+        raise _not_running() from exc
+
+    if DEFAULT_MODEL in installed:
+        return
+
+    folder = Path(os.environ.get("OLLAMA_MODELS") or Path.home() / ".ollama" / "models")
+    missing = DEFAULT_MODEL_SIZE - _kept_from_before(folder, installed.values())
+    free = shutil.disk_usage(folder if folder.exists() else Path.home()).free
+    if free < missing:
+        raise AppError(
+            f"the model needs {missing / 1e9:.1f} GB of disk and only {free / 1e9:.1f} GB are free"
+        )
+
+    arrived = {}
+    try:
+        for state in server.pull(DEFAULT_MODEL, stream=True):
+            if state.digest:
+                arrived[state.digest] = state.completed or 0
+
+            on_progress(min(sum(arrived.values()), DEFAULT_MODEL_SIZE))
+    except (ollama.ResponseError, ConnectionError, httpx.HTTPError) as exc:
+        raise AppError(
+            f"the download of the model stopped: {exc}. Run the command again to continue it"
+        ) from exc
 
 
 class LocalModel:
@@ -33,7 +83,7 @@ class LocalModel:
 
             capabilities = self.server.show(self.name).capabilities or []
         except ConnectionError as exc:
-            raise AppError("Ollama is not running, open the app or run: ollama serve") from exc
+            raise _not_running() from exc
 
         if "completion" not in capabilities:
             raise AppError(f"model {self.name} cannot write text")
